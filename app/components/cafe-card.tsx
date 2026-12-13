@@ -10,6 +10,7 @@ type CafeCardProps = {
   commentCount?: number
   communityRating?: number | null
   visitCount?: number
+  userVisitCount?: number
   signedIn?: boolean
   lastVisitedAt?: string | null
 }
@@ -20,6 +21,7 @@ export default function CafeCard({
   commentCount = 0,
   communityRating,
   visitCount = 0,
+  userVisitCount = 0,
   signedIn = false,
   lastVisitedAt = null,
 }: CafeCardProps) {
@@ -28,6 +30,9 @@ export default function CafeCard({
 
   return (
     <article className={`cafeCard${featured ? ' cafeCardFeatured' : ''}`}>
+      {featured ? (
+        <p className="featuredPickLabel">Today&apos;s top pick</p>
+      ) : null}
       <CafePhoto
         name={displayName(cafe.name)}
         address={copy.address}
@@ -55,7 +60,7 @@ export default function CafeCard({
         </div>
       </a>
       <div className="cafeGarden">
-        <PlantPot variant={cafe.id} visits={visitCount} />
+        <PlantPot cafeName={cafe.name} visits={userVisitCount} />
         <VisitButton
           cafeId={cafe.id}
           signedIn={signedIn}

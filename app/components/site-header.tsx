@@ -9,7 +9,12 @@ export default function SiteHeader() {
         </span>
         Morningside Nook
       </a>
-      <AuthButton />
+      <nav className="siteNav">
+        <a className="textLink" href="/garden">
+          Cafe garden
+        </a>
+        <AuthButton />
+      </nav>
     </header>
   )
 }

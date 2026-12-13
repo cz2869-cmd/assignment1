@@ -55,9 +55,10 @@ export default async function CafePage({ params }: CafePageProps) {
     .eq('cafe_id', cafeId)
 
   const visitCount = visits?.length ?? 0
+  const userVisits = visits?.filter((visit) => visit.user_id === user?.id) ?? []
+  const userVisitCount = userVisits.length
   const lastVisitedAt =
-    visits
-      ?.filter((visit) => visit.user_id === user?.id)
+    userVisits
       .map((visit) => visit.visited_at)
       .sort()
       .at(-1) ?? null
@@ -102,7 +103,7 @@ export default async function CafePage({ params }: CafePageProps) {
             />
           </div>
           <div className="cafeHeroPlant">
-            <PlantPot variant={typedCafe.id} visits={visitCount} />
+            <PlantPot cafeName={typedCafe.name} visits={userVisitCount} />
             <VisitButton
               cafeId={typedCafe.id}
               signedIn={Boolean(user)}

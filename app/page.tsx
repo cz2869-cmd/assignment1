@@ -2,6 +2,7 @@ import CafeCard from '@/app/components/cafe-card'
 import SiteHeader from '@/app/components/site-header'
 import VibeFinder from '@/app/components/vibe-finder'
 import { cafeCopy } from '@/lib/cafe-copy'
+import { friendlyDataError } from '@/lib/errors'
 import { createClient } from '@/lib/server'
 import type { Cafe } from '@/lib/types'
 
@@ -17,7 +18,7 @@ export default async function Home() {
         <div className="container">
           <SiteHeader />
           <h1>Morningside Nook</h1>
-          <p>Error loading cafes: {error.message}</p>
+          <p className="banner">{friendlyDataError(error.message)}</p>
         </div>
       </main>
     )
@@ -54,38 +55,40 @@ export default async function Home() {
           <h1>Morningside Nook</h1>
           <p className="subtitle">
             Cozy campus cafes, and a little help when you can&apos;t decide
-            where to sit. Come back tomorrow for a new study pick.
+            where to sit. Come back tomorrow for a new top pick.
           </p>
         </section>
 
-        <VibeFinder
-          cafes={list.map((cafe) => {
-            const copy = cafeCopy(cafe.name, cafe)
-            return {
-              id: cafe.id,
-              name: cafe.name,
-              address: copy.address,
-              image: copy.image,
-            }
-          })}
-        />
-
-        {featured ? (
-          <section className="featuredBlock">
-            <p className="eyebrow">Today&apos;s study pick</p>
-            <CafeCard
-              cafe={featured}
-              featured
-              commentCount={commentCounts.get(featured.id) ?? 0}
-              communityRating={
-                ratingAverages.get(featured.id) ?? Number(featured.rating ?? 0)
+        <div className="homeSpotlight">
+          <VibeFinder
+            cafes={list.map((cafe) => {
+              const copy = cafeCopy(cafe.name, cafe)
+              return {
+                id: cafe.id,
+                name: cafe.name,
+                address: copy.address,
+                image: copy.image,
               }
-              visitCount={visitSummary.counts.get(featured.id) ?? 0}
-              signedIn={Boolean(user)}
-              lastVisitedAt={visitSummary.lastByUser.get(featured.id) ?? null}
-            />
-          </section>
-        ) : null}
+            })}
+          />
+
+          {featured ? (
+            <section className="featuredBlock">
+              <CafeCard
+                cafe={featured}
+                featured
+                commentCount={commentCounts.get(featured.id) ?? 0}
+                communityRating={
+                  ratingAverages.get(featured.id) ?? Number(featured.rating ?? 0)
+                }
+                visitCount={visitSummary.counts.get(featured.id) ?? 0}
+                userVisitCount={visitSummary.userCounts.get(featured.id) ?? 0}
+                signedIn={Boolean(user)}
+                lastVisitedAt={visitSummary.lastByUser.get(featured.id) ?? null}
+              />
+            </section>
+          ) : null}
+        </div>
 
         <div className="cafeList">
           {rest.map((cafe) => (
@@ -97,6 +100,7 @@ export default async function Home() {
                 ratingAverages.get(cafe.id) ?? Number(cafe.rating ?? 0)
               }
               visitCount={visitSummary.counts.get(cafe.id) ?? 0}
+              userVisitCount={visitSummary.userCounts.get(cafe.id) ?? 0}
               signedIn={Boolean(user)}
               lastVisitedAt={visitSummary.lastByUser.get(cafe.id) ?? null}
             />
@@ -112,11 +116,13 @@ function summarizeVisits(
   userId: string | null
 ) {
   const counts = new Map<number, number>()
+  const userCounts = new Map<number, number>()
   const lastByUser = new Map<number, string>()
 
   for (const row of rows) {
     counts.set(row.cafe_id, (counts.get(row.cafe_id) ?? 0) + 1)
     if (userId && row.user_id === userId) {
+      userCounts.set(row.cafe_id, (userCounts.get(row.cafe_id) ?? 0) + 1)
       const previous = lastByUser.get(row.cafe_id)
       if (!previous || row.visited_at > previous) {
         lastByUser.set(row.cafe_id, row.visited_at)
@@ -124,7 +130,7 @@ function summarizeVisits(
     }
   }
 
-  return { counts, lastByUser }
+  return { counts, userCounts, lastByUser }
 }
 
 function countBy(rows: { cafe_id: number }[]) {

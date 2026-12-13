@@ -1,13 +1,9 @@
 export const VISIT_COOLDOWN_MS = 24 * 60 * 60 * 1000
 
+/** One logged visit advances one growth stage, up to 5 (full bloom). */
 export function growthStage(visits: number) {
   if (visits <= 0) return 0
-  if (visits === 1) return 1
-  if (visits <= 3) return 2
-  if (visits <= 6) return 3
-  if (visits <= 10) return 4
-  if (visits <= 15) return 5
-  return 6
+  return Math.min(5, visits)
 }
 
 export function nextVisitAt(lastVisitedAt: string | null) {

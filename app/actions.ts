@@ -32,6 +32,7 @@ async function requireUser() {
 
 function refreshCafe(cafeId: number) {
   revalidatePath('/')
+  revalidatePath('/garden')
   revalidatePath(`/cafes/${cafeId}`)
 }
 
@@ -175,6 +176,16 @@ export async function suggestCafe(
         ?.map((part) => part.text ?? '')
         .join(' ')
         .trim()
+      if (text) {
+        const { error: logError } = await supabase.rpc('log_generation', {
+          request_prompt: prompt,
+          response_text: text,
+          model_key: model,
+        })
+        if (logError) {
+          console.error('Could not store model response', logError.message)
+        }
+      }
       const suggestion = readSuggestion(text ?? '', catalog)
 
       if (suggestion) {
