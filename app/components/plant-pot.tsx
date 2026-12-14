@@ -1,3 +1,4 @@
+import { SpeciesBloom, SpeciesFoliage, SpeciesStem } from '@/lib/plant-visuals'
 import { speciesForCafeName } from '@/lib/plant-species'
 import { growthStage } from '@/lib/visits'
 
@@ -21,6 +22,13 @@ const SPECIES_BUD: Record<string, string> = {
   hibiscus: '#e63946',
 }
 
+const SPECIES_LEAF: Partial<Record<string, { a: string; b: string }>> = {
+  fern: { a: '#2d6a4f', b: '#40916c' },
+  succulent: { a: '#52796f', b: '#84a98c' },
+  cactus: { a: '#386641', b: '#6a994e' },
+  lavender: { a: '#3f6f4e', b: '#588157' },
+}
+
 export function PlantPot({
   cafeName,
   visits = 0,
@@ -33,9 +41,13 @@ export function PlantPot({
   const species = speciesForCafeName(cafeName)
   const paletteIndex =
     [...cafeName].reduce((sum, char) => sum + char.charCodeAt(0), 0) % PALETTES.length
+  const leafOverride = SPECIES_LEAF[species]
   const palette = {
     ...PALETTES[paletteIndex],
     bud: SPECIES_BUD[species] ?? PALETTES[paletteIndex].bud,
+    ...(leafOverride
+      ? { leafA: leafOverride.a, leafB: leafOverride.b }
+      : {}),
   }
   const stage = growthStage(visits)
   const potTop = 36 + stage * 18
@@ -43,6 +55,15 @@ export function PlantPot({
   const stemTop = Math.max(14, 28 - stage * 2)
   const leafCount = stage === 0 ? 1 : Math.min(6, stage + 1)
   const width = size === 'sm' ? 80 : size === 'lg' ? 112 : 96
+
+  const visualCtx = {
+    species,
+    stage,
+    potTop,
+    stemTop,
+    leafCount,
+    palette,
+  }
 
   const label =
     visits === 0
@@ -62,54 +83,9 @@ export function PlantPot({
         />
         <path d={`M24 ${potTop}h42l-6 26H30z`} fill={palette.pot} />
         <path d={`M24 ${potTop}h42v5H24z`} fill={palette.rim} />
-        <path
-          d={`M45 ${potTop} C40 ${potTop - (potTop - stemTop) / 2} 50 ${stemTop + 16} 45 ${stemTop}`}
-          stroke={palette.leafA}
-          strokeWidth={stage === 0 ? 2 : 3.5}
-          fill="none"
-          strokeLinecap="round"
-        />
-        {Array.from({ length: leafCount }, (_, index) => {
-          const side = index % 2 === 0 ? -1 : 1
-          const spread = stage === 0 ? 10 : 16 + Math.min(stage, 5) * 2
-          const y = potTop - 8 - index * spread
-          const reach = 12 + Math.min(index, 4) * 2
-          const lift = 14 + Math.min(index, 3) * 2
-          const fill = index % 2 === 0 ? palette.leafA : palette.leafB
-          const tipX = 45 + side * reach
-          const tipY = y - lift
-          return (
-            <path
-              key={index}
-              d={`M45 ${y} C${45 + side * 8} ${y - 4} ${tipX} ${tipY + 6} ${tipX} ${tipY} C${tipX - side * 6} ${tipY + 10} ${45 + side * 4} ${y + 2} 45 ${y}z`}
-              fill={fill}
-            />
-          )
-        })}
-        {stage >= 5 ? (
-          <g>
-            {[0, 72, 144, 216, 288].map((deg) => (
-              <ellipse
-                key={deg}
-                cx={45}
-                cy={stemTop - 6}
-                rx="5"
-                ry="9"
-                fill={palette.bud}
-                opacity="0.92"
-                transform={`rotate(${deg} 45 ${stemTop - 6})`}
-              />
-            ))}
-            <circle cx="45" cy={stemTop - 6} r="4" fill="#fff6ea" />
-          </g>
-        ) : stage >= 4 ? (
-          <g>
-            <circle cx="45" cy={stemTop - 2} r="5.5" fill={palette.bud} />
-            <circle cx="45" cy={stemTop - 2} r="2" fill="#fff6ea" />
-          </g>
-        ) : (
-          <ellipse cx="45" cy={stemTop + 1} rx="3" ry="5" fill={palette.leafB} />
-        )}
+        <SpeciesStem ctx={visualCtx} />
+        <SpeciesFoliage ctx={visualCtx} />
+        <SpeciesBloom ctx={visualCtx} />
       </svg>
     </div>
   )
